@@ -1,4 +1,4 @@
-"""Founder OS console 2.0: the company in one private, self-contained HTML app.
+"""Agent Terrarium console 2.0: the company in one private, self-contained HTML app.
 
 Sidebar navigation with hash routing (vanilla JS, no external assets): overview,
 one page per department (pipeline, latest report, run history, how-to), email
@@ -825,7 +825,7 @@ def overview_section() -> str:
         '<div class="hero"><div class="hero-glow" aria-hidden="true"></div>'
         '<div class="hero-top">'
         '<h1 class="wordmark">NAVE<span>OS</span></h1>'
-        '<div class="hero-meta">Founder OS · Company Console'
+        '<div class="hero-meta">Agent Terrarium · Company Console'
         f'<span class="muted">Generated {generated} · private artifact</span></div>'
         "</div>"
         + waiting
@@ -1132,7 +1132,7 @@ def tasks_section() -> str:
 
 def help_section() -> str:
     return """<h1>Help — how to run your company</h1>
-<div class="sub">Founder OS is your private agency of AI departments on the VPS. This console is the window; Telegram is the doorbell.</div>
+<div class="sub">Agent Terrarium is your private agency of AI departments on the VPS. This console is the window; Telegram is the doorbell.</div>
 <h2>What happens without you</h2>
 <div class="report">
 <p>&bull; <b>Every ~5 min</b> — Email agent reads Outlook, classifies with local AI, files messages, drafts replies (never sends).</p>
@@ -1165,9 +1165,9 @@ def build_console() -> Path:
         for d, t in DEPARTMENTS.items()
     )
     page = f"""<!doctype html><html><head><meta charset="utf-8">
-<title>Founder OS Console</title><style>{CSS}</style></head><body>
+<title>Agent Terrarium Console</title><style>{CSS}</style></head><body>
 <nav>
-  <div class="brand"><span class="mark">N</span><span class="bt">Founder OS<small>company console</small></span></div>
+  <div class="brand"><span class="mark">N</span><span class="bt">Agent Terrarium<small>company console</small></span></div>
   <a href="#overview">Overview</a>
   <div class="group">Departments</div>
   {nav_links}

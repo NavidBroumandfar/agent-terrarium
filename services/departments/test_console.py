@@ -53,7 +53,7 @@ class ConsoleTests(unittest.TestCase):
 
     def test_builds_with_no_data_at_all(self):
         page = console.build_console().read_text(encoding="utf-8")
-        for expected in ("Founder OS", "never run", "no tick receipts", "no Hermes cron stores", "Help", "Org memory"):
+        for expected in ("Agent Terrarium", "never run", "no tick receipts", "no Hermes cron stores", "Help", "Org memory"):
             self.assertIn(expected, page)
 
     def test_waiting_strip_outcome_tiles_and_pipeline_board(self):

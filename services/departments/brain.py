@@ -1,4 +1,4 @@
-"""Department brain: minimal model client for Founder OS department agents.
+"""Department brain: minimal model client for Agent Terrarium department agents.
 
 Routes:
   cli   -> subscription CLIs on this host, tried in order (codex, claude by

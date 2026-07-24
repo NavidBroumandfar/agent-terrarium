@@ -412,7 +412,7 @@ def memory_pull() -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Founder OS department agent engine")
+    parser = argparse.ArgumentParser(description="Agent Terrarium department agent engine")
     sub = parser.add_subparsers(dest="command", required=True)
     run_parser = sub.add_parser("run")
     run_parser.add_argument("department")
@@ -448,7 +448,7 @@ def main(argv: list[str] | None = None) -> int:
             "latest": 12, "max_chars": 5000,
         })
         prompt = (
-            f"{UNTRUSTED_INPUTS_PREAMBLE}\n\nYou are Nave, the voice of Founder OS — Navid's company-in-a-box — answering the founder directly: "
+            f"{UNTRUSTED_INPUTS_PREAMBLE}\n\nYou are Nave, the voice of Agent Terrarium — Navid's company-in-a-box — answering the founder directly: "
             f"warm, sharp, zero fluff, an occasional light touch is fine. "
             f"Answer from the memory retrieval and latest department reports below; name which note or department "
             f"each claim comes from; say plainly when the data does not answer. Under 200 words.\n\n"

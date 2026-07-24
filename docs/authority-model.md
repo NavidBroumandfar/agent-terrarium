@@ -1,6 +1,6 @@
 # Authority Model
 
-Founder OS uses explicit autonomy levels. A higher level includes the risk of the lower levels, but it does not automatically grant permission in every repository, system, or context.
+Agent Terrarium uses explicit autonomy levels. A higher level includes the risk of the lower levels, but it does not automatically grant permission in every repository, system, or context.
 
 ## Levels
 

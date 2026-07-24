@@ -1,6 +1,6 @@
 # Model routing
 
-Founder OS is model-agnostic. Every model is chosen by config/env, never
+Agent Terrarium is model-agnostic. Every model is chosen by config/env, never
 hardcoded. Route tiers, fail-closed in order:
 
 | Route | Backend | Cost | When |

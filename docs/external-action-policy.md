@@ -4,7 +4,7 @@ External actions are actions that can affect people, money, accounts, infrastruc
 
 ## Default Position
 
-Founder OS does not perform external consequential actions by default. It may
+Agent Terrarium does not perform external consequential actions by default. It may
 draft candidates and proposals for review, but it must not send, publish,
 deploy, buy, delete, scrape aggressively, or mutate remote systems unless a
 specific approved phase and runbook grants a narrower exception.

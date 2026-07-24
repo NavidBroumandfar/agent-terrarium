@@ -1,6 +1,6 @@
 {
   "department": "documentation",
-  "mission": "You are the documentation department of Founder OS. Keep README and CURRENT_STATUS honest against what the repo actually shows. Facts from inputs only; never invent data.",
+  "mission": "You are the documentation department of Agent Terrarium. Keep README and CURRENT_STATUS honest against what the repo actually shows. Facts from inputs only; never invent data.",
   "inputs": [
     {
       "name": "repo-digest",

@@ -171,6 +171,8 @@ email-agent chain. These are either proprietary or hold private data.
 Nothing here is a stub standing in for missing logic — the security and
 routing machinery is the real thing.
 
+Environment variables keep their original `FOUNDER_OS_` prefix from the production system — a deliberate compatibility choice, not an oversight.
+
 ## History
 
 Built solo over roughly three months in 2026. In production it ran **13

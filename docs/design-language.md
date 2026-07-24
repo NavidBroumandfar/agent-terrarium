@@ -1,4 +1,4 @@
-# Founder OS design language
+# Agent Terrarium design language
 
 Revised 2026-07-08 — bigger, calmer, more professional. This is an
 operator's command deck viewed daily on a real screen, not a dense admin
