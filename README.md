@@ -1,10 +1,12 @@
-# Founder OS
+# Agent Terrarium
 
 A bounded, auditable agent-operations system — a "company-in-a-box" that ran
 24/7 in production on a private VPS. Departments are JSON configs. A single
 generic engine runs each one as **read-only allowlisted inputs → role steps
 through a model router → a markdown report + a hash-only receipt**. Anything
 with an external effect is held behind a typed-phrase human approval gate.
+
+The name is the design: agents live inside a sealed, observable terrarium — they can see out and report, but nothing leaves the glass except through a gate a human explicitly opens.
 
 This repository is a sanitized open-core extraction of that system. The engine,
 router, console, approval gate, and full test suite are here and runnable. The
@@ -15,8 +17,8 @@ back — see [Open-core honesty](#open-core-honesty).
 
 The interesting problem was not "can an LLM do the work." It was: **how do you
 let autonomous agents operate a real system continuously without ever trusting
-them with an irreversible action, a secret, or an unlogged effect.** Founder OS
-is the answer, built as working code rather than a diagram. Agents do bounded
+them with an irreversible action, a secret, or an unlogged effect.** Agent
+Terrarium is the answer, built as working code rather than a diagram. Agents do bounded
 work and report; a human observes and approves anything that leaves the box.
 
 ## How it's bounded
@@ -116,7 +118,7 @@ mission, read-only `inputs`, and `steps` (each a `role` + `route` through
 Requires Python 3 (standard library only — nothing to install). Tests and `--dry-run` need nothing installed; live model routing uses whichever backend exists (`codex`/`claude` CLIs, OpenCode, local Ollama) and fail-closes when none are present.
 
 ```bash
-git clone <this-repo> founder-os && cd founder-os
+git clone <this-repo> agent-terrarium && cd agent-terrarium
 
 # 1. Run the test suite (95 tests, standard-library unittest)
 cd services/departments && python3 -m unittest discover -p 'test_*.py'
