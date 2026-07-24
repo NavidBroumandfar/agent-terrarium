@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Thin CLI for the Founder OS department agent engine.
+# Usage: scripts/runtime/deptctl run <department> [--dry-run] [--local]
+set -euo pipefail
+cd "$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
+exec python3 services/departments/engine.py "$@"

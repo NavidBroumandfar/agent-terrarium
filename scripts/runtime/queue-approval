@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Queue a pending approval card for the live console's typed-phrase gate.
+# Usage: scripts/runtime/queue-approval <class> --id X --summary S --effect E --phrase P [--executor path] [--payload-file f]
+set -euo pipefail
+cd "$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
+exec python3 services/departments/approvals.py "$@"

@@ -1,0 +1,38 @@
+{
+  "department": "documentation",
+  "mission": "You are the documentation department of Founder OS. Keep README and CURRENT_STATUS honest against what the repo actually shows. Facts from inputs only; never invent data.",
+  "inputs": [
+    {
+      "name": "repo-digest",
+      "type": "files",
+      "glob": ".runtime/departments/engineering/repo-digest.md",
+      "max_chars": 6000
+    },
+    {
+      "name": "readme",
+      "type": "files",
+      "glob": "README.md",
+      "max_chars": 4000
+    },
+    {
+      "name": "current-status",
+      "type": "files",
+      "glob": "docs/ops/CURRENT_STATUS.md",
+      "max_chars": 4000
+    },
+    {
+      "name": "memory-retrieval",
+      "type": "gbrain-query",
+      "query": "roadmap stages, decisions",
+      "max_chars": 3500
+    }
+  ],
+  "steps": [
+    {
+      "role": "tech-writer",
+      "route": "cli",
+      "max_tokens": 700,
+      "prompt": "You are the tech writer. Compare README.md and docs/ops/CURRENT_STATUS.md against the repo digest. List every statement in either doc that the repo digest contradicts; for each, quote the exact old line then the exact proposed replacement line ('old -> new'). Write 'none found' if consistent. Under 300 words. End with '## Memory notes' listing up to 2 org-memory note proposals for durable facts the repo digest shows but no doc or note currently records — omit the section if there are none."
+    }
+  ]
+}

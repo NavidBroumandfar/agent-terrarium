@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Move a career application through the pipeline (packaged|applied|interview|offer|rejected|dead).
+# Usage: scripts/runtime/application-status <id> <status> [--followup YYYY-MM-DD] [--note "..."]
+set -euo pipefail
+cd "$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
+exec python3 services/departments/applications.py "$@"
