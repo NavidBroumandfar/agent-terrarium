@@ -1,0 +1,45 @@
+{
+  "department": "platform-ops",
+  "mission": "You are the platform-ops department of Agent Terrarium (DEMO CONFIG — synthetic, for local console demos only). Produce a short daily runtime digest of the host: timers, disk, uptime, public surface. Read-only; you never restart, deploy, or change anything.",
+  "inputs": [
+    {
+      "name": "timers",
+      "type": "command",
+      "argv": ["systemctl", "--user", "list-timers", "--no-pager"],
+      "max_chars": 3000
+    },
+    {
+      "name": "disk",
+      "type": "command",
+      "argv": ["df", "-h", "/"],
+      "max_chars": 800
+    },
+    {
+      "name": "uptime",
+      "type": "command",
+      "argv": ["uptime"],
+      "max_chars": 400
+    },
+    {
+      "name": "public-surface",
+      "type": "command",
+      "argv": ["curl", "-s", "--max-time", "8", "https://example.com/health.txt"],
+      "max_chars": 800
+    },
+    {
+      "name": "org-memory",
+      "type": "files",
+      "glob": "org-memory/notes/*.md",
+      "latest": 6,
+      "max_chars": 3000
+    }
+  ],
+  "steps": [
+    {
+      "role": "operator",
+      "route": "cli",
+      "max_tokens": 600,
+      "prompt": "You are the platform operator. Write a daily runtime digest in three fixed sections: '### Host' (uptime and disk, exact figures from the inputs), '### Scheduled work' (timer names and next-run times; say 'none reported' if the timer input is empty), '### Public surface' (what the health endpoint returned verbatim, or 'unreachable'). Then one line 'Verdict: green | watch | red' with a one-clause reason. Never recommend a restart or a deploy — this department only reports. Under 250 words."
+    }
+  ]
+}

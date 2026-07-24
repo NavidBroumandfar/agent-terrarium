@@ -21,7 +21,7 @@ class ConsoleTests(unittest.TestCase):
         self._orig_apps = console.applications.APPLICATIONS_ROOT
         console.STATE_ROOT = Path(self.tmp.name) / "departments"
         console.EMAIL_RECEIPTS_GLOB = str(Path(self.tmp.name) / "email" / "*tick*.json")
-        console.HERMES_CRON_STORES = {"nave": Path(self.tmp.name) / "missing-jobs.json"}
+        console.HERMES_CRON_STORES = {"primary": Path(self.tmp.name) / "missing-jobs.json"}
         console.ORG_MEMORY = Path(self.tmp.name) / "org-memory"
         console.applications.APPLICATIONS_ROOT = Path(self.tmp.name) / "applications"
         console.run_cmd = lambda argv: ""
@@ -102,7 +102,7 @@ class ConsoleTests(unittest.TestCase):
             json.dumps([{"name": "j1", "last_status": "ok", "schedule_display": "every 15m", "next_run_at": "2026-07-07T08:00:00"}]),
             encoding="utf-8",
         )
-        console.HERMES_CRON_STORES = {"nave": store}
+        console.HERMES_CRON_STORES = {"primary": store}
         page = console.build_console().read_text(encoding="utf-8")
         self.assertIn("j1", page)
         self.assertIn("every 15m", page)

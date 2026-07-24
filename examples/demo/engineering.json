@@ -1,0 +1,39 @@
+{
+  "department": "engineering",
+  "mission": "You are the engineering department of Agent Terrarium (DEMO CONFIG — synthetic, for local console demos only). Turn the read-only repo digest into a weekly engineering brief: what shipped, what drifted, what is still open. Facts from inputs only.",
+  "inputs": [
+    {
+      "name": "repo-digest",
+      "type": "files",
+      "glob": ".runtime/departments/engineering/repo-digest.md",
+      "max_chars": 6000
+    },
+    {
+      "name": "readme",
+      "type": "files",
+      "glob": "README.md",
+      "max_chars": 4000
+    },
+    {
+      "name": "qa-report",
+      "type": "files",
+      "glob": ".runtime/departments/qa/outbox/latest.md",
+      "max_chars": 3000
+    },
+    {
+      "name": "org-memory",
+      "type": "files",
+      "glob": "org-memory/notes/*.md",
+      "latest": 8,
+      "max_chars": 4000
+    }
+  ],
+  "steps": [
+    {
+      "role": "lead",
+      "route": "cli",
+      "max_tokens": 800,
+      "prompt": "You are the engineering lead. From the repo digest write three sections: '### Shipped' (one bullet per change, each naming the file or directory it touched), '### Drift' (anything the README claims that the digest does not support — quote both), '### Open loops' (work started and not finished, newest first). No praise, no roadmap invention: if the digest does not show it, it does not exist. Under 350 words. End with '## Memory notes' listing at most 2 durable facts worth curating — omit the section if there are none."
+    }
+  ]
+}

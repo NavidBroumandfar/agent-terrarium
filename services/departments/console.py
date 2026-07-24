@@ -28,11 +28,24 @@ REPO = Path(__file__).resolve().parents[2]
 STATE_ROOT = REPO / ".runtime" / "departments"
 ORG_MEMORY = REPO / "org-memory"
 CONFIG_DIR = Path(__file__).resolve().parent / "configs"
-EMAIL_RECEIPTS_GLOB = "/opt/deploy-root/data/runtime/email/outlook-24x7-no-send-worker/receipts/*tick*.json"
-HERMES_CRON_STORES = {
-    "nave": Path.home() / ".hermes" / "cron" / "jobs.json",
-    "nava": Path.home() / ".hermes" / "profiles" / "nava" / "cron" / "jobs.json",
-}
+# Both feeds live outside the repo on the deployment host. If a repo-local copy
+# exists (written by scripts/demo/seed_demo.py) it wins, so the console renders
+# populated from a clean clone and never reads a developer's own home directory.
+_DEMO_EMAIL_RECEIPTS = REPO / ".runtime" / "email" / "receipts"
+EMAIL_RECEIPTS_GLOB = (
+    str(_DEMO_EMAIL_RECEIPTS / "*tick*.json")
+    if _DEMO_EMAIL_RECEIPTS.is_dir()
+    else "/opt/deploy-root/data/runtime/email/outlook-24x7-no-send-worker/receipts/*tick*.json"
+)
+_DEMO_CRON = REPO / ".runtime" / "hermes"
+HERMES_CRON_STORES = (
+    {"primary": _DEMO_CRON / "primary-jobs.json", "secondary": _DEMO_CRON / "secondary-jobs.json"}
+    if _DEMO_CRON.is_dir()
+    else {
+        "primary": Path.home() / ".hermes" / "cron" / "jobs.json",
+        "secondary": Path.home() / ".hermes" / "profiles" / "secondary" / "cron" / "jobs.json",
+    }
+)
 DEPARTMENTS = {
     "ceo": ("CEO office", "Weekly operating brief from real runtime data.", "auto: Mon 08:00 → Telegram"),
     "career": ("Career", "Scans public job feeds, ranks against the profile, plans applications.", "auto: Mon 08:30 → Telegram"),
@@ -337,14 +350,36 @@ function initGraph(){
   // degree (connection count) drives node size, Obsidian-style: hubs read bigger at a glance.
   var degree = {};
   data.edges.forEach(function(e){ degree[e[0]] = (degree[e[0]]||0)+1; degree[e[1]] = (degree[e[1]]||0)+1; });
+  var LABEL_FONT = '13px -apple-system,sans-serif';
+  // Layout constants scale with node count so 5 nodes and 80 nodes both settle into a readable
+  // constellation: LINK is the ideal edge length for the available area, and repulsion is derived
+  // from it so the two forces stay in balance instead of one running away with the layout.
+  var N = Math.max(data.nodes.length, 1);
+  var LINK = Math.max(36, Math.min(132, Math.sqrt(W * H / N) * 0.55));
+  var REPEL = LINK * LINK * 3;   // inverse-square repulsion strength
+  var REPEL_CAP = 6;             // per-pair ceiling; stops close pairs from launching each other
+  var SPRING = 0.035;            // edge stiffness (applied to the *normalised* direction)
+  var GRAVITY = 0.015;           // pull toward canvas centre, keeps the cluster from drifting off
+  // weaker horizontal gravity on a wide canvas, so the cluster relaxes into the canvas aspect
+  // ratio instead of forming a circle that leaves the left and right thirds empty
+  var GRAVITY_X = GRAVITY * Math.min(1, H / W), GRAVITY_Y = GRAVITY * Math.min(1, W / H);
+  var DAMP = 0.82;               // velocity retained per tick
+  var MAXV = 14;                 // hard speed limit in px/tick — the divergence backstop
+  var ALPHA_DECAY = 0.99, MIN_ALPHA = 0.004;
+  var GOLDEN = 2.399963229728653;
+  ctx.font = LABEL_FONT;
   var nodes = data.nodes.map(function(n, i){
-    var angle = (i / data.nodes.length) * Math.PI * 2;
     var d = degree[n.id] || 0;
     var base = n.type === 'dept' ? 10 : 6;
+    var r = Math.min(base + Math.sqrt(d) * 2.4, base + 16);
+    // golden-angle spiral: deterministic, evenly spread, and never two nodes on the same point
+    var seedR = Math.min(W, H) * 0.32 * Math.sqrt((i + 0.5) / N), seedA = i * GOLDEN;
     return {id:n.id, label:n.label, type:n.type, group:n.group || '', date:n.date || '', href:n.href, degree:d,
-            x: W/2 + Math.cos(angle) * Math.min(W,H)/4 + (i%7)*3,
-            y: H/2 + Math.sin(angle) * H/4 + (i%5)*3, vx:0, vy:0,
-            r: Math.min(base + Math.sqrt(d) * 2.4, base + 16), dim:false, ring:false};
+            x: W/2 + Math.cos(seedA) * seedR,
+            y: H/2 + Math.sin(seedA) * seedR, vx:0, vy:0,
+            r: r, lw: ctx.measureText(n.label).width,
+            // padding keeps a node (and the label slot above it) clear of the canvas edge
+            padX: r + 14, padT: r + 26, padB: r + 14, dim:false, ring:false};
   });
   var byId = {}; nodes.forEach(function(n){ byId[n.id] = n; });
   var edges = data.edges.filter(function(e){ return byId[e[0]] && byId[e[1]]; })
@@ -353,7 +388,8 @@ function initGraph(){
   nodes.forEach(function(n){ neighbors[n.id] = new Set(); });
   edges.forEach(function(e){ neighbors[e[0].id].add(e[1].id); neighbors[e[1].id].add(e[0].id); });
 
-  var drag = null, dragged = false, hover = null, ticks = 0;
+  var drag = null, dragged = false, hover = null;
+  var alpha = 1, running = false;
   var activeGroup = null, searchTerm = '', dateCutoff = null;
   var pan = {x:0, y:0}, zoom = 1, panning = null;
 
@@ -372,24 +408,57 @@ function initGraph(){
   // Obsidian's signature interaction: hovering a node highlights it + its direct neighbors, dims the rest.
   function inHoverFocus(n){ return !hover || n === hover || neighbors[hover.id].has(n.id); }
   function step(){
+    // --- repulsion: every pair pushes apart, inverse-square along the *unit* direction ---
     for (var i = 0; i < nodes.length; i++) for (var j = i+1; j < nodes.length; j++){
       var a = nodes[i], b = nodes[j], dx = b.x-a.x, dy = b.y-a.y;
-      var d2 = dx*dx + dy*dy + 40, f = 3200 / d2;
-      var dl = Math.sqrt(d2);
-      a.vx -= f*dx/dl; a.vy -= f*dy/dl; b.vx += f*dx/dl; b.vy += f*dy/dl;
+      var d2 = dx*dx + dy*dy;
+      if (d2 < 1){ dx = ((i*7+j)%5)*0.4 + 0.6; dy = ((i*3+j)%5)*0.4 + 0.6; d2 = dx*dx + dy*dy; }
+      var d = Math.sqrt(d2), ux = dx/d, uy = dy/d;
+      var f = Math.min(REPEL/d2, REPEL_CAP) * alpha;
+      a.vx -= f*ux; a.vy -= f*uy; b.vx += f*ux; b.vy += f*uy;
+      // hard separation so discs (and their labels) never stack into an unreadable smear
+      var minD = a.r + b.r + 8;
+      if (d < minD){
+        var push = (minD - d) * 0.5;
+        if (a !== drag){ a.x -= push*ux; a.y -= push*uy; }
+        if (b !== drag){ b.x += push*ux; b.y += push*uy; }
+      }
     }
+    // --- links: Hooke spring toward LINK, also along the unit direction ---
+    // (applying the force to the raw dx/dy instead made it grow as distance squared, which is
+    //  what used to blow the layout apart into the canvas corners within a couple of frames)
     edges.forEach(function(e){
-      var dx = e[1].x-e[0].x, dy = e[1].y-e[0].y, d = Math.sqrt(dx*dx+dy*dy)+1;
-      var f = (d - 120) * 0.006;
-      e[0].vx += f*dx; e[0].vy += f*dy; e[1].vx -= f*dx; e[1].vy -= f*dy;
+      var dx = e[1].x-e[0].x, dy = e[1].y-e[0].y, d = Math.sqrt(dx*dx+dy*dy);
+      if (d < 0.5) d = 0.5;
+      var f = (d - LINK) * SPRING * alpha, ux = dx/d, uy = dy/d;
+      e[0].vx += f*ux; e[0].vy += f*uy; e[1].vx -= f*ux; e[1].vy -= f*uy;
     });
-    // cooling factor ramps from lively to settled as ticks accumulate, so clusters relax instead of drifting as dust
-    var cooling = Math.max(0.72, 0.92 - ticks / 4000);
+    // --- gravity, damping, speed cap, integrate ---
+    var sx = 0, sy = 0;
     nodes.forEach(function(n){
-      if (n === drag) return;
-      n.vx += (W/2 - n.x) * 0.002; n.vy += (H/2 - n.y) * 0.002;
-      n.vx *= cooling; n.vy *= cooling; n.x += n.vx; n.y += n.vy;
-      n.x = Math.max(20, Math.min(W-20, n.x)); n.y = Math.max(20, Math.min(H-20, n.y));
+      if (n === drag){
+        // the held node is positioned by the cursor: drop the forces the loops above pushed onto
+        // it, or they accumulate undamped and fling it across the canvas the moment it is released
+        n.vx = 0; n.vy = 0;
+      } else {
+        n.vx += (W/2 - n.x) * GRAVITY_X * alpha; n.vy += (H/2 - n.y) * GRAVITY_Y * alpha;
+        n.vx *= DAMP; n.vy *= DAMP;
+        var sp = Math.hypot(n.vx, n.vy);
+        if (sp > MAXV){ n.vx *= MAXV/sp; n.vy *= MAXV/sp; }
+        n.x += n.vx; n.y += n.vy;
+      }
+      sx += n.x; sy += n.y;
+    });
+    // recentre on the centroid so the constellation sits in the middle whatever its shape
+    // (held still during a drag, so the graph does not slide out from under the cursor)
+    var ox = drag ? 0 : W/2 - sx/nodes.length, oy = drag ? 0 : H/2 - sy/nodes.length;
+    nodes.forEach(function(n){
+      if (n !== drag){ n.x += ox; n.y += oy; }
+      // bounce off the padded bounds (and bleed the outward velocity) instead of sticking to them
+      if (n.x < n.padX){ n.x = n.padX; n.vx = Math.abs(n.vx) * 0.3; }
+      else if (n.x > W - n.padX){ n.x = W - n.padX; n.vx = -Math.abs(n.vx) * 0.3; }
+      if (n.y < n.padT){ n.y = n.padT; n.vy = Math.abs(n.vy) * 0.3; }
+      else if (n.y > H - n.padB){ n.y = H - n.padB; n.vy = -Math.abs(n.vy) * 0.3; }
     });
   }
   function draw(){
@@ -405,8 +474,7 @@ function initGraph(){
     nodes.forEach(function(n){
       var c = GROUP_COLORS[n.group] || '#8b93a7';
       var focused = inHoverFocus(n);
-      var alpha = n.dim ? 0.15 : (focused ? 1 : 0.22);
-      ctx.globalAlpha = alpha;
+      ctx.globalAlpha = n.dim ? 0.15 : (focused ? 1 : 0.22);
       var glow = ctx.createRadialGradient(n.x, n.y, 1, n.x, n.y, n.r*3.2);
       glow.addColorStop(0, c + 'aa'); glow.addColorStop(1, 'transparent');
       ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(n.x, n.y, n.r*3.2, 0, 7); ctx.fill();
@@ -419,18 +487,50 @@ function initGraph(){
         ctx.globalAlpha = 1; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 3, 0, 7); ctx.stroke();
       }
-      // labels stay legible (>=13px) for hovered/dept/high-degree nodes; dimmed nodes' labels fade with them
-      if (n === hover || n.type === 'dept' || n.degree >= 3 || (!hover && n.r > 9)){
-        ctx.globalAlpha = focused ? 1 : 0.22;
-        ctx.fillStyle = '#e6e9f2'; ctx.font = '13px -apple-system,sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(n.label, n.x, n.y - n.r - 8);
-      }
       ctx.globalAlpha = 1;
     });
+    // --- labels last, so they sit above every disc ---
+    // labels stay legible (>=13px) for hovered/dept/high-degree nodes; dimmed nodes' labels fade with them.
+    // The anchor is clamped into the visible viewport (and flipped below the node when it would clip
+    // off the top), and a label that would collide with one already drawn is skipped rather than
+    // smeared over it — important at low node counts where a few long names sit close together.
+    ctx.font = LABEL_FONT; ctx.textAlign = 'center'; ctx.fillStyle = '#e6e9f2';
+    var boxes = [];
+    var labelled = nodes.filter(function(n){
+      return n === hover || n.type === 'dept' || n.degree >= 3 || (!hover && n.r > 9);
+    }).sort(function(a, b){
+      if ((a === hover) !== (b === hover)) return a === hover ? -1 : 1;   // hovered label always wins
+      return b.degree - a.degree;                                        // then the biggest hubs
+    });
+    labelled.forEach(function(n){
+      var halfW = (n.lw/2 + 6) / zoom;
+      var lx = Math.max((-pan.x)/zoom + halfW, Math.min((W - pan.x)/zoom - halfW, n.x));
+      var ly = n.y - n.r - 8;
+      if (ly < (-pan.y)/zoom + 15/zoom) ly = n.y + n.r + 15;   // would clip off the top → put it below
+      var b = [(lx - n.lw/2)*zoom + pan.x, (ly - 11)*zoom + pan.y,
+               (lx + n.lw/2)*zoom + pan.x, (ly + 3)*zoom + pan.y];
+      for (var k = 0; k < boxes.length; k++){
+        var o = boxes[k];
+        if (!(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3]) && n !== hover) return;
+      }
+      boxes.push(b);
+      ctx.globalAlpha = n.dim ? 0.15 : (inHoverFocus(n) ? 1 : 0.22);
+      ctx.fillText(n.label, lx, ly);
+    });
+    ctx.globalAlpha = 1;
     ctx.restore();
   }
-  function loop(){ step(); draw(); ticks++; if (ticks < 6000) requestAnimationFrame(loop); }
-  loop();
+  // The sim cools via alpha and then stops entirely, instead of jittering forever. Any interaction
+  // reheats it (kick) or, when it is already frozen, just repaints the one changed frame.
+  function loop(){
+    if (alpha > MIN_ALPHA){ step(); alpha *= ALPHA_DECAY; }
+    draw();
+    if (alpha > MIN_ALPHA || drag || panning) requestAnimationFrame(loop); else running = false;
+  }
+  function start(){ if (!running){ running = true; requestAnimationFrame(loop); } }
+  function kick(a){ alpha = Math.max(alpha, a === undefined ? 0.35 : a); start(); }
+  function repaint(){ if (!running) draw(); }
+  start();
   function pick(ev){
     var rect = canvas.getBoundingClientRect();
     var w = toWorld(ev.clientX-rect.left, ev.clientY-rect.top), best = null;
@@ -462,9 +562,8 @@ function initGraph(){
     var rect = canvas.getBoundingClientRect();
     var hit = pick(ev);
     dragged = false;
-    if (hit){ drag = hit; }
-    else { panning = {x: ev.clientX-rect.left - pan.x, y: ev.clientY-rect.top - pan.y}; }
-    ticks = 0;
+    if (hit){ drag = hit; kick(0.25); }   // grabbing a node reheats the layout…
+    else { panning = {x: ev.clientX-rect.left - pan.x, y: ev.clientY-rect.top - pan.y}; repaint(); }  // …panning only moves the camera
   });
   canvas.addEventListener('mousemove', function(ev){
     var rect = canvas.getBoundingClientRect();
@@ -472,20 +571,22 @@ function initGraph(){
       dragged = true;
       var w = toWorld(ev.clientX-rect.left, ev.clientY-rect.top);
       drag.x = w.x; drag.y = w.y; drag.vx = drag.vy = 0;
-      ticks = 0;
+      kick(0.25);
     } else if (panning){
       pan.x = ev.clientX-rect.left - panning.x; pan.y = ev.clientY-rect.top - panning.y;
+      repaint();
     } else {
       var next = pick(ev);
-      if (next !== hover){ hover = next; ticks = 0; }
+      if (next !== hover){ hover = next; repaint(); }
       canvas.style.cursor = hover ? 'pointer' : 'grab';
     }
   });
   canvas.addEventListener('mouseup', function(ev){
-    if (drag){ var wasDragged = dragged; var n = drag; drag = null; dragged = false; if (!wasDragged) openPanel(n); return; }
+    if (drag){ var wasDragged = dragged; var n = drag; drag = null; dragged = false;
+               if (wasDragged) kick(0.2); else openPanel(n); return; }   // let the layout relax around the moved node
     if (panning){ panning = null; return; }
   });
-  canvas.addEventListener('mouseleave', function(){ drag = null; panning = null; hover = null; ticks = 0; });
+  canvas.addEventListener('mouseleave', function(){ drag = null; panning = null; hover = null; repaint(); });
   canvas.addEventListener('wheel', function(ev){
     ev.preventDefault();
     var rect = canvas.getBoundingClientRect();
@@ -493,19 +594,20 @@ function initGraph(){
     var before = toWorld(mx, my);
     zoom = Math.max(0.4, Math.min(2.5, zoom * (ev.deltaY < 0 ? 1.1 : 0.9)));
     pan.x = mx - before.x * zoom; pan.y = my - before.y * zoom;
+    repaint();
   }, {passive:false});
   document.querySelectorAll('.gchip').forEach(function(chip){
     chip.addEventListener('click', function(){
       var g = chip.getAttribute('data-group');
       activeGroup = (activeGroup === g) ? null : g;
       document.querySelectorAll('.gchip').forEach(function(c){ c.classList.toggle('active', c.getAttribute('data-group') === activeGroup); });
-      applyFilters(); ticks = 0;
+      applyFilters(); repaint();
     });
   });
   var search = document.getElementById('graph-search');
   if (search) search.addEventListener('input', function(){
     searchTerm = search.value.trim().toLowerCase();
-    applyFilters(); ticks = 0;
+    applyFilters(); repaint();
   });
   var slider = document.getElementById('graph-date');
   var sliderLabel = document.getElementById('graph-date-label');
@@ -515,7 +617,7 @@ function initGraph(){
     slider.addEventListener('input', function(){
       dateCutoff = new Date(+slider.value).toISOString().slice(0, 10);
       if (sliderLabel) sliderLabel.textContent = dateCutoff;
-      applyFilters(); ticks = 0;
+      applyFilters(); repaint();
     });
   }
   var closeBtn = document.getElementById('graph-panel-close');
@@ -824,7 +926,7 @@ def overview_section() -> str:
     hero = (
         '<div class="hero"><div class="hero-glow" aria-hidden="true"></div>'
         '<div class="hero-top">'
-        '<h1 class="wordmark">NAVE<span>OS</span></h1>'
+        '<h1 class="wordmark">AGENT<span>TERRARIUM</span></h1>'
         '<div class="hero-meta">Agent Terrarium · Company Console'
         f'<span class="muted">Generated {generated} · private artifact</span></div>'
         "</div>"
@@ -857,7 +959,7 @@ def application_board_html() -> str:
     howto = (
         '<div class="howto"><b>Move an application</b><br>'
         "<code>scripts/runtime/application-status &lt;id&gt; applied|interview|offer|rejected "
-        "[--followup YYYY-MM-DD]</code> — or ask Nave.</div>"
+        "[--followup YYYY-MM-DD]</code> — or ask Terra.</div>"
     )
     return '<h2>Application pipeline</h2><div class="board">' + "".join(cols) + "</div>" + howto
 
@@ -1137,7 +1239,7 @@ def help_section() -> str:
 <div class="report">
 <p>&bull; <b>Every ~5 min</b> — Email agent reads Outlook, classifies with local AI, files messages, drafts replies (never sends).</p>
 <p>&bull; <b>Daily 07:45</b> — this console refreshes itself on the VPS.</p>
-<p>&bull; <b>Mon 08:00</b> — CEO brief arrives on Telegram (Nave bot).</p>
+<p>&bull; <b>Mon 08:00</b> — CEO brief arrives on Telegram (Terra bot).</p>
 <p>&bull; <b>Mon 08:30</b> — Career shortlist + application plan arrives on Telegram.</p>
 <p>&bull; <b>Thu 08:00</b> — 3 LinkedIn drafts arrive on Telegram.</p>
 <p>&bull; <b>Every 15 min</b> — Nava syncs your Second Brain vault (separate bot, separate world).</p>

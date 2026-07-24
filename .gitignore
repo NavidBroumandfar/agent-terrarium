@@ -2,3 +2,8 @@ __pycache__/
 *.pyc
 .runtime/
 .env
+
+# copied in by scripts/demo/seed_demo.py; the tracked source is examples/demo/
+services/departments/configs/qa.json
+services/departments/configs/platform-ops.json
+services/departments/configs/engineering.json

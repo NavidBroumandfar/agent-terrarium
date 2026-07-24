@@ -25,7 +25,7 @@ class LiveStatusTests(unittest.TestCase):
                  "last_status": "ok", "last_run_at": "t", "next_run_at": "t2", "paused_at": None},
                 {"name": "unrelated-job", "schedule": "* * * * *"},
             ]}))
-            status = live.build_status(root, {"nave": cron})
+            status = live.build_status(root, {"primary": cron})
         self.assertIn("ceo", status["departments"])
         self.assertEqual(status["departments"]["ceo"]["finished_at"], "2026-07-07T06:00:00+00:00")
         names = [c["name"] for c in status["crons"]]
@@ -34,7 +34,7 @@ class LiveStatusTests(unittest.TestCase):
 
     def test_build_status_tolerates_missing_everything(self):
         with tempfile.TemporaryDirectory() as td:
-            status = live.build_status(Path(td), {"nave": Path(td) / "absent.json"})
+            status = live.build_status(Path(td), {"primary": Path(td) / "absent.json"})
         self.assertEqual(status["crons"], [])
         self.assertTrue(all(d["finished_at"] == "" for d in status["departments"].values()))
 

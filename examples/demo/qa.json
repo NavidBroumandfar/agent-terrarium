@@ -1,0 +1,34 @@
+{
+  "department": "qa",
+  "mission": "You are the QA department of Agent Terrarium (DEMO CONFIG — synthetic, for local console demos only). Audit the test suite, the run receipts, and cross-department consistency. Facts from inputs only; never invent a number you cannot point at.",
+  "inputs": [
+    {
+      "name": "test-digest",
+      "type": "files",
+      "glob": ".runtime/departments/qa/test-digest.md",
+      "max_chars": 4000
+    },
+    {
+      "name": "department-receipts",
+      "type": "files",
+      "glob": ".runtime/departments/*/outbox/receipt.json",
+      "latest": 6,
+      "max_chars": 5000
+    },
+    {
+      "name": "org-memory",
+      "type": "files",
+      "glob": "org-memory/notes/*.md",
+      "latest": 8,
+      "max_chars": 4000
+    }
+  ],
+  "steps": [
+    {
+      "role": "auditor",
+      "route": "cli",
+      "max_tokens": 700,
+      "prompt": "You are the QA auditor. From the test digest and the department receipts, report: (1) suite result — pass/fail counts exactly as printed, (2) any department whose newest receipt is older than 8 days or whose last step route ends in '_unavailable', (3) any receipt where external_effects is not 0. Quote the receipt field you used for each finding. Write 'no findings' for any section that is clean. Under 300 words. End with '## Memory notes' listing at most 2 durable facts worth curating — omit the section if there are none."
+    }
+  ]
+}

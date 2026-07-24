@@ -3,7 +3,7 @@
 Revised 2026-07-08 — bigger, calmer, more professional. This is an
 operator's command deck viewed daily on a real screen, not a dense admin
 panel. Generous type, clear hierarchy, breathing room. Binding for the
-console, the Nave Deck, and every website-department proposal.
+console, the Terra Deck, and every website-department proposal.
 
 ## Type — generous, never cramped
 Base **16px**. Scale (px): 13 (meta/labels only), 15 (secondary), **16

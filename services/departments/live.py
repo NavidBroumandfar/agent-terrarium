@@ -338,7 +338,7 @@ def _pending_approvals(approvals_root: Path) -> list[dict]:
     return items
 
 
-# Nave Deck (live mode only): clock + ticker header, system feed, Ask-Nave box.
+# Terra Deck (live mode only): clock + ticker header, system feed, Ask-Terra box.
 NAVE_DECK_JS = """
 <script>(function(){
   var css=document.createElement('style');
@@ -367,7 +367,7 @@ NAVE_DECK_JS = """
     +'#nvmic.on{background:#331416;border-color:#f87171;color:#f87171}'
     +'#nvfull{background:transparent;border:1px solid #232838;color:#9aa3b8;border-radius:8px;min-height:32px;padding:4px 12px;cursor:pointer;font-size:13px}'
     +'#nvfull:hover{border-color:#4d8eff;color:#d7dae0}'
-    /* Nave presence mode: full-screen operator overlay */
+    /* Terra presence mode: full-screen operator overlay */
     +'.nvov{position:fixed;inset:0;z-index:60;background:radial-gradient(ellipse 70% 55% at 50% 35%,#131a2e 0%,#0a0c12 75%);display:none;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:32px}'
     +'.nvov.on{display:flex}'
     +'.nvov .nvring{position:relative;width:180px;height:180px}'
@@ -392,7 +392,7 @@ NAVE_DECK_JS = """
   document.head.appendChild(css);
   var main=document.querySelector('main'); if(!main) return;
   var deck=document.createElement('div'); deck.className='deck';
-  deck.innerHTML='<span class="nv">NAVE</span><span class="clk" id="nvclk"></span><span class="tick" id="nvtick">…</span><button id="nvfull" title="Nave presence mode">◉ Nave</button>';
+  deck.innerHTML='<span class="nv">TERRA</span><span class="clk" id="nvclk"></span><span class="tick" id="nvtick">…</span><button id="nvfull" title="Terra presence mode">◉ Terra</button>';
   main.prepend(deck);
   setInterval(function(){var d=new Date();document.getElementById('nvclk').textContent=d.toLocaleTimeString([], {hour12:false})+' · '+d.toDateString();},1000);
   function tickerLink(href, text){ return '<a href="' + href + '" style="color:inherit;text-decoration:none;border-bottom:1px dotted #565e70">' + text + '</a>'; }
@@ -406,12 +406,12 @@ NAVE_DECK_JS = """
   ticker(); setInterval(ticker,20000);
   var ov=document.querySelector('section');
   var ask=document.createElement('div'); ask.className='askbox';
-  ask.innerHTML='<span class="aktitle">Ask Nave</span><div class="akrow"><input id="nvq" placeholder="Ask the company anything…" maxlength="500"><button id="nvgo">Ask</button><button id="nvnew">What\\u2019s new?</button><button id="nvmic" title="Speak your question">🎤 Speak</button></div><div class="askans" id="nvans"></div>';
+  ask.innerHTML='<span class="aktitle">Ask Terra</span><div class="akrow"><input id="nvq" placeholder="Ask the company anything…" maxlength="500"><button id="nvgo">Ask</button><button id="nvnew">What\\u2019s new?</button><button id="nvmic" title="Speak your question">🎤 Speak</button></div><div class="askans" id="nvans"></div>';
   if(ov) ov.prepend(ask);
   // Voice out: Web Speech API SpeechSynthesis — native browser, runs on the Mac, no server, no key.
   var voiceOn=true, SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   function speak(text){ if(!voiceOn||!window.speechSynthesis) return; try{ var u=new SpeechSynthesisUtterance(text.slice(0,600)); u.rate=1.05; u.pitch=1; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);}catch(e){} }
-  function doAsk(q){var a=document.getElementById('nvans');a.style.display='block';a.textContent='Nave is thinking…';
+  function doAsk(q){var a=document.getElementById('nvans');a.style.display='block';a.textContent='Terra is thinking…';
     fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})})
       .then(function(r){return r.json()}).then(function(j){var ans=j.ok?j.answer:('(no answer: '+(j.reason||'')+')');a.textContent=ans;if(j.ok)speak(ans);})
       .catch(function(){a.textContent='(ask failed — is the tunnel up?)';});}
@@ -426,7 +426,7 @@ NAVE_DECK_JS = """
       rec.onerror=function(){}; rec.onend=function(){ micBtn.classList.remove('on'); micBtn.textContent='🎤 Speak'; };
       try{ rec.start(); }catch(e){ micBtn.classList.remove('on'); micBtn.textContent='🎤 Speak'; } }; }
   else { micBtn.disabled=true; micBtn.title='Speech recognition needs Chrome/Safari'; micBtn.textContent='🎤 n/a'; }
-  // Nave presence mode: full-screen operator overlay (clock + health ring + ask).
+  // Terra presence mode: full-screen operator overlay (clock + health ring + ask).
   var ov=document.createElement('div'); ov.className='nvov'; ov.id='nvov';
   var CIRC=2*Math.PI*84;
   ov.innerHTML='<button class="nvclose" id="nvovclose" title="Close (Esc)">✕</button>'
@@ -434,7 +434,7 @@ NAVE_DECK_JS = """
     +'<circle class="fg" id="nvovring" cx="90" cy="90" r="84" stroke-dasharray="'+CIRC+'" stroke-dashoffset="'+CIRC+'"/></svg>'
     +'<div class="nvcore"><span class="nvok" id="nvovok">–/–</span><span class="nvoklabel">healthy</span></div></div>'
     +'<div style="text-align:center"><div class="nvclock" id="nvovclk"></div><div class="nvdate" id="nvovdate"></div></div>'
-    +'<div class="nvaskrow"><input id="nvovq" placeholder="Ask Nave anything…" maxlength="500"></div>'
+    +'<div class="nvaskrow"><input id="nvovq" placeholder="Ask Terra anything…" maxlength="500"></div>'
     +'<div class="nvanswer" id="nvovans"></div>'
     +'<span class="nvhint">Enter to ask · Esc to close</span>';
   document.body.appendChild(ov);
@@ -456,7 +456,7 @@ NAVE_DECK_JS = """
   document.getElementById('nvovq').addEventListener('keydown',function(e){
     if(e.key!=='Enter'||!this.value.trim()) return;
     var q=this.value.trim(), ans=document.getElementById('nvovans');
-    ans.style.display='block'; ans.textContent='Nave is thinking…'; ov.classList.add('thinking');
+    ans.style.display='block'; ans.textContent='Terra is thinking…'; ov.classList.add('thinking');
     fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})})
       .then(function(r){return r.json()}).then(function(j){ ov.classList.remove('thinking');
         var t=j.ok?j.answer:('(no answer: '+(j.reason||'')+')'); ans.textContent=t; if(j.ok)speak(t); })
