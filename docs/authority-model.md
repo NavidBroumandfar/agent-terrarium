@@ -19,7 +19,7 @@ Agent Terrarium uses explicit autonomy levels. A higher level includes the risk 
 - Platform Ops: Level 1.
 - Cybersecurity / Governance OS: Level 1.
 - Career OS: Level 1, with future external read-only discovery only.
-- Nava / Second Brain OS: Level 1.
+- Private knowledge management: Level 1.
 - Website OS: Level 1 by default, with Phase 65C scoped draft branch and draft
   PR authority only after exact approval packets.
 - Engineering OS: Level 2 only in approved repositories later.
@@ -44,6 +44,6 @@ Agent Terrarium uses explicit autonomy levels. A higher level includes the risk 
 
 No department may silently edit `main`, develop inside the VPS deployment clone,
 deploy production without approval, access secrets without explicit
-authorization, mutate canonical memory directly, mutate the private Nava vault
-directly, or use private Nava / Second Brain content in Website OS without
+authorization, mutate canonical memory directly, mutate the private knowledge vault
+directly, or use private knowledge base content in Website OS without
 explicit review.
