@@ -1,6 +1,6 @@
 # Agent Operations Console
 
-[![Agent Operations Console, a Python runner with an operator review step](docs/images/cover.png)](https://github.com/NavidBroumandfar/agent-terrarium/wiki)
+[![Agent Operations Console. Which actions need a person’s approval?](docs/visuals/cover.svg)](https://github.com/NavidBroumandfar/agent-terrarium/wiki)
 
 [Project guide](https://github.com/NavidBroumandfar/agent-terrarium/wiki) · [Worked example](https://github.com/NavidBroumandfar/agent-terrarium/wiki/Walkthrough) · [Design decisions](https://github.com/NavidBroumandfar/agent-terrarium/wiki/Architecture)
 
@@ -9,6 +9,13 @@ I wanted an agent to spot stale documentation while I was away. It could compare
 That distinction shaped **Agent Terrarium**, the original project behind this console. The [documentation task](services/departments/configs/documentation.json) produces a report. A separate service handles actions that need permission. In one [test](services/departments/test_live.py), entering the wrong approval phrase leaves the request pending. Another checks that an unlisted program cannot run even if a request names it.
 
 [Try the console](#reproduce-the-console) · [Read the runner](services/departments/engine.py) · [Inspect the approval rules](docs/external-action-policy.md)
+
+<picture>
+  <source media="(max-width: 760px)" srcset="docs/visuals/workflow-mobile.svg">
+  <img width="100%" src="docs/visuals/workflow.svg" alt="The runner records what happened. An external action requires a separate approval check.">
+</picture>
+
+[Task runner](services/departments/engine.py) · [Model routing](docs/model-routing.md) · [Approval rules](docs/external-action-policy.md)
 
 ## Why I chose a small Python runner
 
